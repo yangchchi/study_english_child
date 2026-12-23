@@ -5,11 +5,13 @@ import { requireChildProfile } from "@/lib/session-user";
 import { dateKey } from "@/lib/srs";
 import { awardFood } from "@/lib/pet-store";
 import { computeRoundFoodAward, isGrainDateKey, type StudyMode } from "@/lib/pet";
+import { isCalendarDateKey } from "@/lib/credentials";
+import { readJsonBody } from "@/lib/http";
 
 const schema = z.object({
   phase: z.enum(["morning", "afternoon", "evening"]),
   mode: z.enum(["today", "grain"]).optional().default("today"),
-  dateKey: z.string().optional(),
+  dateKey: z.string().max(32).optional(),
 });
 
 const PHASES = ["morning", "afternoon", "evening"] as const;
@@ -17,7 +19,7 @@ const PHASES = ["morning", "afternoon", "evening"] as const;
 export async function POST(req: Request) {
   const ctx = await requireChildProfile();
   if (!ctx) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ error: "参数错误" }, { status: 400 });
   }
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
   if (mode === "grain" && !isGrainDateKey(key)) {
     return NextResponse.json({ error: "攒粮轮次无效" }, { status: 400 });
   }
-  if (mode === "today" && isGrainDateKey(key)) {
+  if (mode === "today" && (!isCalendarDateKey(key) || key !== dateKey())) {
     return NextResponse.json({ error: "今日轮次无效" }, { status: 400 });
   }
 

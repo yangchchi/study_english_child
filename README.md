@@ -8,25 +8,16 @@
 
 ```bash
 export NEXTAUTH_URL=http://你的IP或域名:3000
-export NEXTAUTH_SECRET=请换成随机长字符串
-export POSTGRES_PASSWORD=请换成强密码
-docker compose up --build -d
-```
-
-示例（公网 IP）：
-
-```bash
-export NEXTAUTH_URL=http://39.96.164.140:3000
 export NEXTAUTH_SECRET=$(openssl rand -base64 32)
-export POSTGRES_PASSWORD=$(openssl rand -base64 24)
+export DATABASE_URL='postgresql://postgres:强密码@host.docker.internal:5432/wordcatch'
 docker compose up --build -d
 ```
 
 浏览器打开：`http://你的IP:3000`
 
-注册账号后即可使用。默认家长 PIN：`1234`。
+注册账号后即可使用。家长 PIN 在注册成功时只显示一次，请由家长保存。生产环境必须设置足够长的随机 `NEXTAUTH_SECRET`，且不要使用示例默认值。
 
-数据保存在 Docker volume `pg_data`。Web 容器内通过主机名 `db` 连接 Postgres（不要用 `localhost`）。
+数据保存在宿主机 PostgreSQL。Web 容器内通过 `host.docker.internal` 连接数据库（不要用 `localhost`）。
 
 ## 本地开发
 

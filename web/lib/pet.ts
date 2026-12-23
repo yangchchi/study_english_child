@@ -228,7 +228,7 @@ export function computeRoundFoodAward(opts: {
 }
 
 export function isGrainDateKey(dateKey: string): boolean {
-  return dateKey.startsWith("grain:");
+  return /^grain:[a-f0-9]{16}$/.test(dateKey);
 }
 
 /** Roll or accumulate today's earned food counter. amount=0 just resolves the display value. */

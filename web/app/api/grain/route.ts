@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireChildProfile } from "@/lib/session-user";
 import { createGrainRound, getOrCreateGrainPlan } from "@/lib/grain";
 import { getFoodStats } from "@/lib/pet-store";
+import { readJsonBody } from "@/lib/http";
 
 export async function GET() {
   const ctx = await requireChildProfile();
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   if (!ctx) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const body = z
     .object({ action: z.enum(["restart"]) })
-    .safeParse(await req.json().catch(() => null));
+    .safeParse(await readJsonBody(req));
   if (!body.success) {
     return NextResponse.json({ error: "参数错误" }, { status: 400 });
   }

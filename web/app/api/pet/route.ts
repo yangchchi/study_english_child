@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireChildProfile } from "@/lib/session-user";
+import { readJsonBody } from "@/lib/http";
 import {
   adoptPet,
   feedPet,
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
       species: z.string().optional(),
       name: z.string().max(8).optional(),
     })
-    .safeParse(await req.json().catch(() => null));
+    .safeParse(await readJsonBody(req));
   if (!body.success) {
     return NextResponse.json({ error: "参数错误" }, { status: 400 });
   }
@@ -75,7 +76,7 @@ export async function PATCH(req: Request) {
   if (!ctx) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const body = z
     .object({ visible: z.boolean() })
-    .safeParse(await req.json().catch(() => null));
+    .safeParse(await readJsonBody(req));
   if (!body.success) {
     return NextResponse.json({ error: "参数错误" }, { status: 400 });
   }

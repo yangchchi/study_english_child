@@ -11,8 +11,10 @@ export default function MePage() {
   const [stats, setStats] = useState<{ total: number; mastered: number; wrong: number; dailyNewWords: number } | null>(null);
   const [nickname, setNickname] = useState("");
   const [pin, setPin] = useState("");
+  const [newPin, setNewPin] = useState("");
   const [daily, setDaily] = useState(20);
   const [unlocked, setUnlocked] = useState(false);
+  const [pinNeedsChange, setPinNeedsChange] = useState(false);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -25,6 +27,7 @@ export default function MePage() {
         setStats(d.stats);
         setNickname(d.profile?.nickname || "");
         setDaily(d.stats?.dailyNewWords || 20);
+        setPinNeedsChange(Boolean(d.pinNeedsChange));
       });
   }, []);
 
@@ -41,7 +44,8 @@ export default function MePage() {
       return;
     }
     setUnlocked(true);
-    setMsg("家长模式已解锁");
+    setPinNeedsChange(Boolean(d.pinNeedsChange));
+    setMsg(d.pinNeedsChange ? "请立即修改默认家长 PIN" : "家长模式已解锁");
   }
 
   async function saveSettings(e: FormEvent) {
@@ -49,10 +53,22 @@ export default function MePage() {
     const r = await fetch("/api/parent", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin, dailyNewWords: daily, nickname }),
+      body: JSON.stringify({
+        pin,
+        dailyNewWords: daily,
+        nickname,
+        ...(newPin ? { newPin } : {}),
+      }),
     });
     const d = await r.json();
-    setMsg(r.ok ? "已保存" : d.error || "保存失败");
+    if (r.ok) {
+      setPinNeedsChange(false);
+      if (newPin) setPin(newPin);
+      setNewPin("");
+      setMsg("已保存");
+      return;
+    }
+    setMsg(d.error || "保存失败");
   }
 
   return (
@@ -80,7 +96,9 @@ export default function MePage() {
 
       <section className="rounded-3xl bg-white/85 p-5 shadow-sm">
         <h2 className="font-bold text-slate-800">家长模式</h2>
-        <p className="mt-1 text-sm text-slate-500">默认 PIN：1234</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {pinNeedsChange ? "检测到默认 PIN，请家长立即修改。" : "请输入家长 PIN 后才能改设置。"}
+        </p>
         {!unlocked ? (
           <form onSubmit={unlock} className="mt-3 flex gap-2">
             <input
@@ -101,6 +119,7 @@ export default function MePage() {
                 className="mt-1 w-full rounded-2xl border-2 border-slate-100 px-3 py-2"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
+                maxLength={20}
               />
             </label>
             <label className="block text-sm">
@@ -112,6 +131,17 @@ export default function MePage() {
                 className="mt-1 w-full rounded-2xl border-2 border-slate-100 px-3 py-2"
                 value={daily}
                 onChange={(e) => setDaily(Number(e.target.value))}
+              />
+            </label>
+            <label className="block text-sm">
+              {pinNeedsChange ? "新的 4 位 PIN（必填）" : "新的 4 位 PIN（可选）"}
+              <input
+                className="mt-1 w-full rounded-2xl border-2 border-slate-100 px-3 py-2"
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value)}
+                maxLength={4}
+                inputMode="numeric"
+                required={pinNeedsChange}
               />
             </label>
             <button className="w-full rounded-2xl bg-emerald-500 py-3 font-bold text-white">保存设置</button>

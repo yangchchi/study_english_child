@@ -47,7 +47,8 @@ describe("computeRoundFoodAward", () => {
 
 describe("isGrainDateKey", () => {
   it("detects grain round keys", () => {
-    expect(isGrainDateKey("grain:abc")).toBe(true);
+    expect(isGrainDateKey("grain:0123456789abcdef")).toBe(true);
+    expect(isGrainDateKey("grain:abc")).toBe(false);
     expect(isGrainDateKey("2026-09-18")).toBe(false);
   });
 });
